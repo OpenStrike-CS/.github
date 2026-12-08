@@ -49,33 +49,41 @@ else
   skip "no commits to compare against $BASE"
 fi
 
-say "2. Blocked names"
+say "2. Blocked strings"
+#
+# No name is written in this file. Not a maintainer's, not the
+# deployment this project grew out of, and not another community or
+# their CDN. This script is public, so spelling any of them here would
+# publish exactly what the check exists to keep out, and a comment
+# naming someone else's service reads as a claim we have no business
+# making.
+#
+# The script knows how to check. The secret says what to block. The
+# first version of this gate had the names inline and tripped over
+# itself: the gate's own source matched the gate's own pattern.
+#
+# Set BLOCKED_PATTERN as an organization secret, as an extended regex,
+# case insensitive. Unset, this check is skipped rather than guessed at.
+#
+# themes/ is exempt. A theme is branding by definition, and the names it
+# carries are the whole point of it existing.
 if [ -n "${BLOCKED_PATTERN:-}" ]; then
-  if added | grep -Eiq "$BLOCKED_PATTERN"; then
-    bad "a blocked name appears in the added lines"
+  hit=$(files | grep -vE '(^|/)themes/' \
+    | while read -r f; do
+        [ -f "$f" ] || continue
+        grep -Eil "$BLOCKED_PATTERN" "$f" 2>/dev/null
+      done || true)
+  if [ -n "$hit" ]; then
+    bad "a blocked string appears outside themes/:"
+    printf '       %s\n' $hit
   else
-    ok "no blocked name in the added lines"
+    ok "no blocked strings"
   fi
 else
   skip "BLOCKED_PATTERN unset, nothing to match"
 fi
 
-say "3. Project rename leftovers"
-# melics is the deployment this grew out of. Its name belongs in its own
-# theme folder and nowhere else.
-leftover=$(files | grep -vE '(^|/)themes/melics/' \
-  | while read -r f; do
-      [ -f "$f" ] || continue
-      grep -Eil 'melics|meli-cs16' "$f" 2>/dev/null
-    done || true)
-if [ -n "$leftover" ]; then
-  bad "melics or meli-cs16 outside themes/melics/:"
-  printf '       %s\n' $leftover
-else
-  ok "no rename leftovers"
-fi
-
-say "4. Secret shapes"
+say "3. Secret shapes"
 # Deliberately narrow. A gate that cries wolf gets switched off.
 secrets_re='-----BEGIN [A-Z ]*PRIVATE KEY-----|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|rcon_?password[[:space:]]*[:=][[:space:]]*[^[:space:]]'
 # -e is required: the pattern starts with a dash, and without it grep
@@ -87,7 +95,7 @@ else
   ok "no known secret shapes"
 fi
 
-say "5. Game content"
+say "4. Game content"
 # Not ours to redistribute. Players bring their own copy of the game.
 content=$(files | grep -Ei '\.(bsp|wad|mdl|spr|pak)$|gamedata\.zip' || true)
 if [ -n "$content" ]; then
@@ -97,7 +105,7 @@ else
   ok "no game content"
 fi
 
-say "6. File size"
+say "5. File size"
 # A repo people will not clone is a repo people will not fix.
 LIMIT=$((5 * 1024 * 1024))
 big=$(files | while read -r f; do

@@ -63,15 +63,22 @@ run_case "catches a map file" 1 \
 run_case "catches a large file" 1 \
   bash -c 'dd if=/dev/zero of=big.bin bs=1m count=6'
 
-run_case "catches melics outside its theme" 1 \
-  bash -c 'echo "localStorage.melics_id" > app.js'
+# The blocked-string cases use invented names on purpose. Writing the
+# real ones here would put them in a public file, which is the thing the
+# check exists to prevent, and would make the gate reject its own test.
+export BLOCKED_PATTERN='acme-?corp|roadrunner\.example'
 
-run_case "allows melics inside its theme" 0 \
-  bash -c 'mkdir -p themes/melics && echo "melics" > themes/melics/theme.json'
+run_case "catches a blocked name in a comment" 1 \
+  bash -c 'echo "// ported from the acme-corp client" > notes.js'
 
-BLOCKED_PATTERN="wile *e *coyote" \
-run_case "catches a blocked name" 1 \
-  bash -c 'echo "by Wile E Coyote" > AUTHORS'
+run_case "catches a blocked host in a default" 1 \
+  bash -c 'echo "ASSETS_URL=https://cdn.roadrunner.example/pack.tar.zst" > Dockerfile'
+
+run_case "catches a blocked name in an identifier" 1 \
+  bash -c 'echo "localStorage.acmecorp_id" > app.js'
+
+run_case "allows a blocked name inside a theme" 0 \
+  bash -c 'mkdir -p themes/acme && echo "acme-corp" > themes/acme/theme.json'
 
 echo
 echo "$pass passed, $fail failed"
