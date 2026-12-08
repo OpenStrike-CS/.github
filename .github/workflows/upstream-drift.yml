@@ -1,0 +1,54 @@
+# Opens an issue when a fork has been behind its upstream for too long.
+#
+# The forks exist so a force-push or a rename upstream cannot break our
+# builds. The cost is that a fork silently stops receiving security
+# fixes the moment nobody looks at it. This is what looks.
+name: upstream drift
+
+on:
+  schedule:
+    # Mondays, 09:00 UTC. Weekly is often enough for projects that
+    # release on the scale these do, and rare enough to stay read.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare every fork against its upstream
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+          ./scripts/upstream-drift.sh --days 30 > report.txt 2>&1
+          echo "stale=$?" >> "$GITHUB_OUTPUT"
+          cat report.txt
+
+      - name: Open an issue when something is stale
+        if: steps.check.outputs.stale != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Upstream drift: a fork is behind"
+          # one open issue at a time, updated rather than duplicated
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" \
+                       --state open --search "$title in:title" \
+                       --json number --jq '.[0].number')
+          body=$(printf '%s\n\n```\n%s\n```\n\n%s\n' \
+            "A fork has been behind its upstream for over 30 days." \
+            "$(cat report.txt)" \
+            "Sync it, or record in the pin why it is held back. A pin nobody revisits is debt, not independence.")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" \
+              --title "$title" --body "$body"
+          fi
