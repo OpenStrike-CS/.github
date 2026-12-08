@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/OpenStrike-CS/.github/blob/main/SECURITY.md
+    about: Do not open a public issue. Report it privately.
+  - name: How do I set this up?
+    url: https://github.com/OpenStrike-CS/openstrike-web/blob/main/HOW_TO_SETUP.md
+    about: Start with the first section. It should work on a clean clone.

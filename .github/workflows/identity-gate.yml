@@ -1,0 +1,48 @@
+# Reusable. Every repo in the organization calls this one.
+#
+#   jobs:
+#     gate:
+#       uses: OpenStrike-CS/.github/.github/workflows/identity-gate.yml@main
+#       secrets: inherit
+name: identity gate
+
+on:
+  workflow_call:
+    inputs:
+      base-ref:
+        description: What to diff against. Defaults to the base branch.
+        required: false
+        type: string
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # the gate reads commit authors, so it needs the commits,
+          # not just a snapshot of the tree
+          fetch-depth: 0
+
+      - name: Fetch the gate script
+        run: |
+          curl -fsSL -o /tmp/identity-gate.sh \
+            https://raw.githubusercontent.com/OpenStrike-CS/.github/main/scripts/identity-gate.sh
+          chmod +x /tmp/identity-gate.sh
+
+      - name: Run the gate
+        env:
+          # Set this organization secret to a regex of names that must
+          # never appear. Unset, the check is skipped. It is never
+          # written into a public file.
+          BLOCKED_PATTERN: ${{ secrets.BLOCKED_PATTERN }}
+        run: |
+          base="${{ inputs.base-ref }}"
+          if [ -z "$base" ]; then
+            if [ -n "${{ github.base_ref }}" ]; then
+              base="origin/${{ github.base_ref }}"
+            else
+              base="${{ github.event.before }}"
+            fi
+          fi
+          /tmp/identity-gate.sh "$base"

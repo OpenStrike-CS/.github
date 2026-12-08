@@ -1,0 +1,21 @@
+# This repo runs the gate on itself, and proves the gate still works.
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  identity:
+    uses: OpenStrike-CS/.github/.github/workflows/identity-gate.yml@main
+    secrets: inherit
+
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The gate must catch what it claims to
+        run: |
+          bash -n scripts/identity-gate.sh
+          ./scripts/test-identity-gate.sh
