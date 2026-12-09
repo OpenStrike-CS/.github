@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>Counter-Strike 1.6, open source.</b>
+  <b>Self-hosted, hardened, anonymous, encrypted Counter-Strike 1.6.</b>
 </p>
 
 <p align="center">
@@ -12,9 +12,10 @@
   <img src="https://img.shields.io/badge/browser%20%2B%20native-macOS%20·%20Linux%20·%20Windows-1f2937?style=for-the-badge" alt="Platforms">
 </p>
 
-Counter-Strike 1.6 that plays in the browser over WebAssembly and runs native
-on macOS, Linux and Windows. The server, the API and the infra that host it are
-open too.
+It plays in the browser over WebAssembly and runs native on macOS, Linux and
+Windows, and you host the whole stack yourself. The game server, the public API
+and the infra are open and hardened, the client reaches them over TLS, and
+players join under a throwaway identity with no account and no tracking.
 
 ## Play now
 
